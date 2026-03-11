@@ -63,6 +63,7 @@ User mission
 | `subagent.py` | `tool_registry.py` | Architect (legacy in-process subagent) |
 | `activate_skill.py` | `tool_registry.py` | All agents |
 | `data_analysis.py` | `tool_registry.py`, `main.py`, `agent_bridge.py` | All agents (structured data analysis: describe, query, aggregate) |
+| `code_analysis.py` | `tool_registry.py`, `main.py`, `agent_bridge.py` | All agents (AST-based Python code structure analysis: list_symbols, get_imports, get_structure, complexity_score) |
 | `evolution_workspace.py` | injected in `main.py` evolution block | Watchdog (evolution mode only) |
 
 ### Source Tools (`src/tools/`)
@@ -121,6 +122,11 @@ User mission
 ### Round 2 — ArxivSearchTool Integration (INTEGRATION)
 **Changed**: backend/llm/tool_registry.py, main.py, src/tui/agent_bridge.py
 **What it does**: Wires the existing ArxivSearchTool into both entry points so agents can search academic papers on arXiv.
+**Wired into**: main.py / tool_registry.py / agent_bridge.py
+
+### Round 3 — CodeAnalysisTool (FEATURE)
+**Changed**: [backend/tools/code_analysis.py, backend/llm/tool_registry.py, main.py, src/tui/agent_bridge.py, tests/test_code_analysis.py]
+**What it does**: AST-based Python code structure analysis tool providing list_symbols, get_imports, get_structure, and complexity_score operations.
 **Wired into**: main.py / tool_registry.py / agent_bridge.py
 
 <!-- rounds appended below by evolution process -->
