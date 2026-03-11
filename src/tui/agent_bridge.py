@@ -158,6 +158,8 @@ class AgentBridge:
         from backend.tools.arxiv_search import ArxivSearchTool
         from backend.tools.code_analysis import CodeAnalysisTool
         from backend.tools.markdown_export import MarkdownExportTool
+        from backend.tools.token_usage_tracker import TokenUsageTrackerTool
+        from src.core.middlewares.token_tracking import TokenTrackingMiddleware
         from backend.infra.envs.local import LocalEnvironment
         
         # Initialize local environment with callback
@@ -216,6 +218,7 @@ class AgentBridge:
             from backend.tools.arxiv_search import ArxivSearchTool
             from backend.tools.code_analysis import CodeAnalysisTool
             from backend.tools.markdown_export import MarkdownExportTool
+            from backend.tools.token_usage_tracker import TokenUsageTrackerTool
             
             self._tools = [
                 SearchTool(),
@@ -230,6 +233,7 @@ class AgentBridge:
                 ArxivSearchTool(),
                 CodeAnalysisTool(),
                 MarkdownExportTool(),
+                TokenUsageTrackerTool(),
                 BrowserUseTool(get_model_key_fn=self._get_model_key_for_browser),
             ]
 
@@ -308,6 +312,7 @@ class AgentBridge:
         self._swarm_agent.add_tool(ArxivSearchTool())
         self._swarm_agent.add_tool(CodeAnalysisTool())
         self._swarm_agent.add_tool(MarkdownExportTool())
+        self._swarm_agent.add_tool(TokenUsageTrackerTool())
         
         # Initialize RequestMonitorMiddleware for TUI
         # This enables the TUI to handle permission requests via dialogs
@@ -317,6 +322,9 @@ class AgentBridge:
             confirmation_callback=self._confirmation_callback
         )
         self._swarm_agent.add_strategy(request_monitor)
+        
+        # Add token tracking middleware
+        self._swarm_agent.add_strategy(TokenTrackingMiddleware())
         
         # Add role-specific guard middleware
         if self.config.use_architect_prompt:

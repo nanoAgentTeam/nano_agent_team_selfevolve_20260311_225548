@@ -137,6 +137,7 @@ from backend.tools.data_analysis import DataAnalysisTool
 from backend.tools.arxiv_search import ArxivSearchTool
 from backend.tools.code_analysis import CodeAnalysisTool
 from backend.tools.markdown_export import MarkdownExportTool
+from backend.tools.token_usage_tracker import TokenUsageTrackerTool
 from backend.tools.evolution_workspace import EvolutionWorkspaceTool
 
 # Ensure project root is in path
@@ -429,6 +430,7 @@ def main():
         watchdog.add_tool(ArxivSearchTool())
         watchdog.add_tool(CodeAnalysisTool())
         watchdog.add_tool(MarkdownExportTool())
+        watchdog.add_tool(TokenUsageTrackerTool())
 
         # Evolution mode: add workspace commit/cleanup tool
         # finish_tool will BLOCK if this hasn't been called first

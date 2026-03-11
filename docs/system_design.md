@@ -135,4 +135,9 @@ User mission
 **What it does**: Allows agents to export structured content to well-formatted Markdown files with metadata headers.
 **Wired into**: main.py / tool_registry.py / agent_bridge.py
 
+### Round 5 — TokenUsageTracker (FEATURE)
+**Changed**: backend/tools/token_usage_tracker.py, src/core/middlewares/token_tracking.py, backend/llm/tool_registry.py, main.py, src/tui/agent_bridge.py
+**What it does**: Tracks LLM token usage per model with cost estimates, exposed as an agent-callable tool
+**Wired into**: main.py / tool_registry.py / agent_bridge.py (both entry points)
+
 <!-- rounds appended below by evolution process -->
