@@ -62,6 +62,7 @@ User mission
 |------|--------------|---------|
 | `subagent.py` | `tool_registry.py` | Architect (legacy in-process subagent) |
 | `activate_skill.py` | `tool_registry.py` | All agents |
+| `data_analysis.py` | `tool_registry.py`, `main.py`, `agent_bridge.py` | All agents (structured data analysis: describe, query, aggregate) |
 | `evolution_workspace.py` | injected in `main.py` evolution block | Watchdog (evolution mode only) |
 
 ### Source Tools (`src/tools/`)
@@ -106,6 +107,11 @@ User mission
 ## Evolution Changelog
 
 *(Each PASS round appends here. Newest at top.)*
+
+### Round 1 — DataAnalysisTool (FEATURE)
+**Changed**: backend/tools/data_analysis.py, backend/llm/tool_registry.py, main.py, src/tui/agent_bridge.py, tests/test_data_analysis.py, docs/system_design.md
+**What it does**: Adds a new tool enabling agents to analyze structured CSV/JSON data with describe, query (filter/sort), and aggregate (group-by) operations using only Python stdlib
+**Wired into**: tool_registry.py, main.py (add_tool), agent_bridge.py (_initialize_swarm_agent + _initialize_chat_engine)
 
 ### Round 1 — Cost Tracking Middleware (FEATURE)
 **Changed**: src/core/middlewares/cost_tracker.py, src/core/middlewares/__init__.py, main.py, docs/system_design.md, tests/test_cost_tracker.py
