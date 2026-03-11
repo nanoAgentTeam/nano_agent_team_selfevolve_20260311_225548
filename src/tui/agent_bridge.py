@@ -157,6 +157,7 @@ class AgentBridge:
         from backend.tools.data_analysis import DataAnalysisTool
         from backend.tools.arxiv_search import ArxivSearchTool
         from backend.tools.code_analysis import CodeAnalysisTool
+        from backend.tools.markdown_export import MarkdownExportTool
         from backend.infra.envs.local import LocalEnvironment
         
         # Initialize local environment with callback
@@ -214,6 +215,7 @@ class AgentBridge:
             from backend.tools.data_analysis import DataAnalysisTool
             from backend.tools.arxiv_search import ArxivSearchTool
             from backend.tools.code_analysis import CodeAnalysisTool
+            from backend.tools.markdown_export import MarkdownExportTool
             
             self._tools = [
                 SearchTool(),
@@ -227,6 +229,7 @@ class AgentBridge:
                 DataAnalysisTool(),
                 ArxivSearchTool(),
                 CodeAnalysisTool(),
+                MarkdownExportTool(),
                 BrowserUseTool(get_model_key_fn=self._get_model_key_for_browser),
             ]
 
@@ -304,6 +307,7 @@ class AgentBridge:
         self._swarm_agent.add_tool(DataAnalysisTool())
         self._swarm_agent.add_tool(ArxivSearchTool())
         self._swarm_agent.add_tool(CodeAnalysisTool())
+        self._swarm_agent.add_tool(MarkdownExportTool())
         
         # Initialize RequestMonitorMiddleware for TUI
         # This enables the TUI to handle permission requests via dialogs

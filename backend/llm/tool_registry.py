@@ -36,6 +36,7 @@ from backend.tools.glob import GlobTool
 from backend.tools.data_analysis import DataAnalysisTool
 from backend.tools.arxiv_search import ArxivSearchTool
 from backend.tools.code_analysis import CodeAnalysisTool
+from backend.tools.markdown_export import MarkdownExportTool
 from backend.utils.logger import Logger
 
 
@@ -210,6 +211,7 @@ def bootstrap_llm(agents_dir: str, skills_dir: str, engine_factory: Callable) ->
     registry.register_tool_class("data_analysis", DataAnalysisTool)
     registry.register_tool_class("arxiv_search", ArxivSearchTool)
     registry.register_tool_class("code_analysis", CodeAnalysisTool)
+    registry.register_tool_class("markdown_export", MarkdownExportTool)
     # registry.register_tool_class("read_skill_resource", SkillResourceTool)
     # registry.register_tool_class("query_goal", QueryGoalTool)
     # registry.register_tool_class("query_intent", QueryIntentTool)

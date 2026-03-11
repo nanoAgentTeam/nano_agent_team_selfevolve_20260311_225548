@@ -64,6 +64,7 @@ User mission
 | `activate_skill.py` | `tool_registry.py` | All agents |
 | `data_analysis.py` | `tool_registry.py`, `main.py`, `agent_bridge.py` | All agents (structured data analysis: describe, query, aggregate) |
 | `code_analysis.py` | `tool_registry.py`, `main.py`, `agent_bridge.py` | All agents (AST-based Python code structure analysis: list_symbols, get_imports, get_structure, complexity_score) |
+| `markdown_export.py` | `tool_registry.py`, `main.py`, `agent_bridge.py` | All agents (export structured content to Markdown files with YAML frontmatter) |
 | `evolution_workspace.py` | injected in `main.py` evolution block | Watchdog (evolution mode only) |
 
 ### Source Tools (`src/tools/`)
@@ -127,6 +128,11 @@ User mission
 ### Round 3 — CodeAnalysisTool (FEATURE)
 **Changed**: [backend/tools/code_analysis.py, backend/llm/tool_registry.py, main.py, src/tui/agent_bridge.py, tests/test_code_analysis.py]
 **What it does**: AST-based Python code structure analysis tool providing list_symbols, get_imports, get_structure, and complexity_score operations.
+**Wired into**: main.py / tool_registry.py / agent_bridge.py
+
+### Round 4 — MarkdownExportTool (FEATURE)
+**Changed**: [backend/tools/markdown_export.py, backend/llm/tool_registry.py, main.py, src/tui/agent_bridge.py, tests/test_markdown_export.py]
+**What it does**: Allows agents to export structured content to well-formatted Markdown files with metadata headers.
 **Wired into**: main.py / tool_registry.py / agent_bridge.py
 
 <!-- rounds appended below by evolution process -->
