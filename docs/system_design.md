@@ -118,4 +118,9 @@ User mission
 **What it does**: Adds a middleware that monitors and reports token usage and estimated costs for LLM API calls
 **Wired into**: main.py (Watchdog middleware chain) and documented in system_design.md
 
+### Round 2 — ArxivSearchTool Integration (INTEGRATION)
+**Changed**: backend/llm/tool_registry.py, main.py, src/tui/agent_bridge.py
+**What it does**: Wires the existing ArxivSearchTool into both entry points so agents can search academic papers on arXiv.
+**Wired into**: main.py / tool_registry.py / agent_bridge.py
+
 <!-- rounds appended below by evolution process -->

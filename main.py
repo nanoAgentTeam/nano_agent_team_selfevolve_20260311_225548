@@ -134,6 +134,7 @@ from backend.tools.edit_file import EditFileTool
 from backend.tools.grep import GrepTool
 from backend.tools.glob import GlobTool
 from backend.tools.data_analysis import DataAnalysisTool
+from backend.tools.arxiv_search import ArxivSearchTool
 from backend.tools.evolution_workspace import EvolutionWorkspaceTool
 
 # Ensure project root is in path
@@ -423,6 +424,7 @@ def main():
         watchdog.add_tool(GrepTool())
         watchdog.add_tool(GlobTool())
         watchdog.add_tool(DataAnalysisTool())
+        watchdog.add_tool(ArxivSearchTool())
 
         # Evolution mode: add workspace commit/cleanup tool
         # finish_tool will BLOCK if this hasn't been called first

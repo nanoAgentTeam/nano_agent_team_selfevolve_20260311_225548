@@ -1,13 +1,22 @@
-import requests
-import xml.etree.ElementTree as ET
-from typing import Dict, Any, List
-from backend.llm.decorators import schema_strict_validator
+"""
+ArxivSearchTool — searches the arXiv preprint repository.
 
-class ArxivSearchTool:
-    """
-    Search Arxiv for research papers.
-    Uses the official arXiv API (http://export.arxiv.org/api/query).
-    """
+Allows agents to find academic papers by keyword, returning titles,
+authors, summaries, and links.  Inherits from BaseTool so it plugs
+into Langfuse tracing, path-variable resolution, and the standard
+OpenAI function-calling schema automatically.
+"""
+
+from typing import Any, Dict
+import urllib.parse
+import urllib.request
+import xml.etree.ElementTree as ET
+
+from backend.tools.base import BaseTool
+
+
+class ArxivSearchTool(BaseTool):
+    """Search arXiv for academic papers by keyword query."""
 
     @property
     def name(self) -> str:
@@ -15,7 +24,10 @@ class ArxivSearchTool:
 
     @property
     def description(self) -> str:
-        return "Search arXiv preprint repository for papers (physics, mathematics, computer science, quantitative biology, and related fields). Returns a list of papers with titles, authors, categories, summaries, and official URLs. Use this for literature reviews or validating technical concepts with peer-reviewed or preprint research."
+        return (
+            "Search the arXiv preprint repository for academic papers. "
+            "Returns titles, authors, summaries, and links for matching papers."
+        )
 
     @property
     def parameters_schema(self) -> Dict[str, Any]:
@@ -24,67 +36,78 @@ class ArxivSearchTool:
             "properties": {
                 "query": {
                     "type": "string",
-                    "description": "Search query syntax (e.g. 'all:electron', 'ti:attention+AND+au:vaswani')."
+                    "description": "Search query for arXiv papers",
                 },
                 "max_results": {
                     "type": "integer",
-                    "description": "Maximum number of results to return (default 5).",
-                    "default": 5
-                }
+                    "description": "Maximum number of results to return (default: 5)",
+                    "default": 5,
+                },
             },
-            "required": ["query"]
+            "required": ["query"],
         }
 
-    def to_openai_schema(self) -> Dict[str, Any]:
-        return {
-            "type": "function",
-            "function": {
-                "name": self.name,
-                "description": self.description,
-                "parameters": self.parameters_schema
-            }
-        }
+    # -- BaseTool provides to_openai_schema(), configure(), get_status_message()
+    # so we do NOT redefine them here.
 
-    @schema_strict_validator
-    def execute(self, query: str, max_results: int = 5) -> str:
-        base_url = "http://export.arxiv.org/api/query"
-        params = {
-            "search_query": query,
-            "start": 0,
-            "max_results": max_results
-        }
-        
+    def execute(self, **kwargs) -> Any:
+        """
+        Query the arXiv API and return a formatted list of papers.
+
+        Args:
+            query: Search string.
+            max_results: Cap on returned papers (default 5).
+
+        Returns:
+            str: Formatted paper list, or an error message.
+        """
+        query: str = kwargs.get("query", "")
+        max_results: int = int(kwargs.get("max_results", 5))
+
+        if not query.strip():
+            return "Error: query parameter is required and cannot be empty."
+
         try:
-            response = requests.get(base_url, params=params, timeout=10)
-            if response.status_code != 200:
-                return f"Error: arXiv API returned status code {response.status_code}"
-            
-            # Parse XML response
-            root = ET.fromstring(response.content)
-            
-            # Namespace for arXiv API
-            ns = {'atom': 'http://www.w3.org/2005/Atom', 'arxiv': 'http://arxiv.org/schemas/atom'}
-            
-            entries = root.findall('atom:entry', ns)
+            encoded = urllib.parse.quote(query)
+            url = (
+                f"http://export.arxiv.org/api/query"
+                f"?search_query=all:{encoded}"
+                f"&start=0&max_results={max_results}"
+            )
+
+            req = urllib.request.Request(url, headers={"User-Agent": "nano-agent/1.0"})
+            with urllib.request.urlopen(req, timeout=30) as resp:
+                data = resp.read().decode("utf-8")
+
+            root = ET.fromstring(data)
+            ns = {"atom": "http://www.w3.org/2005/Atom"}
+            entries = root.findall("atom:entry", ns)
+
             if not entries:
-                return "No results found."
-            
+                return f"No papers found for query: {query}"
+
             results = []
-            for i, entry in enumerate(entries):
-                title = entry.find('atom:title', ns).text.strip().replace('\n', ' ')
-                summary = entry.find('atom:summary', ns).text.strip().replace('\n', ' ')
-                published = entry.find('atom:published', ns).text
-                
-                authors = []
-                for author in entry.findall('atom:author', ns):
-                    name = author.find('atom:name', ns).text
-                    authors.append(name)
-                
-                link = entry.find('atom:id', ns).text
-                
-                results.append(f"[{i+1}] **{title}**\n   Authors: {', '.join(authors)}\n   Published: {published}\n   Link: {link}\n   Summary: {summary[:300]}...\n")
-            
-            return "\n".join(results)
-            
-        except Exception as e:
-            return f"Error querying arXiv API: {str(e)}"
+            for entry in entries:
+                title = (entry.findtext("atom:title", "", ns) or "").strip().replace("\n", " ")
+                summary = (entry.findtext("atom:summary", "", ns) or "").strip().replace("\n", " ")
+                link = ""
+                for lnk in entry.findall("atom:link", ns):
+                    if lnk.get("type") == "text/html":
+                        link = lnk.get("href", "")
+                        break
+                authors = [
+                    a.findtext("atom:name", "", ns)
+                    for a in entry.findall("atom:author", ns)
+                ]
+
+                results.append(
+                    f"Title: {title}\n"
+                    f"Authors: {', '.join(authors)}\n"
+                    f"Link: {link}\n"
+                    f"Summary: {summary[:300]}{'...' if len(summary) > 300 else ''}"
+                )
+
+            return f"Found {len(results)} papers:\n\n" + "\n\n---\n\n".join(results)
+
+        except Exception as exc:
+            return f"ArxivSearchTool error: {exc}"
