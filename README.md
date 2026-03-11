@@ -2,52 +2,148 @@
 
 English (this page) | [中文文档](README_CN.md)
 
-`nano_agent_team_selfevolve` is a lightweight secondary development branch based on [`nano_agent_team`](https://github.com/zczc/nano_agent_team), focused on adding an unattended self-evolution workflow.
+`nano_agent_team_selfevolve` is a secondary development branch based on [`nano_agent_team`](https://github.com/zczc/nano_agent_team), focused on an **unattended self-evolution workflow** driven by a multi-agent team.
 
 For full framework documentation (architecture, TUI/CLI details, tool system), refer to the [upstream README](https://github.com/zczc/nano_agent_team).
 
-## What This Repo Adds
+---
 
-Compared with upstream `nano_agent_team`, this repo mainly adds and wires the self-evolution loop:
+## Background
 
-- `main.py --evolution`: launches an evolution architect flow.
-- `evolve.sh`: round-based loop runner (`bash evolve.sh [max_rounds] [model]`).
-- `src/prompts/evolution_architect.md`: prompt protocol for autonomous evolution rounds.
-- `backend/tools/evolution_workspace.py`: evolution workspace/branch lifecycle tool.
-- `evolution_state.json` + `evolution_history.jsonl` (generated): state tracking and append-only history log.
-- `evolution_reports/`: per-round markdown reports.
+The self-evolution workflow enables the codebase to autonomously improve itself across rounds without human intervention. Each round runs a structured pipeline:
+
+```
+Phase 0 (Research) → Audit → Architect → Developer → Tester → Reviewer → Merge
+```
+
+A team of specialized agents collaborates on each round:
+
+| Agent | Role |
+|---|---|
+| **Architect** | Decides what to build based on research and audit findings |
+| **Developer** | Implements the feature or integration |
+| **Tester** | Writes and runs tests, checks quality gate |
+| **Auditor** | Scans the codebase for dead code, gaps, and opportunities |
+| **Reviewer** | Final code review and approval before merge |
+
+Supported LLM providers: Qwen, OpenAI, DeepSeek, Step, Moonshot, and any OpenAI-compatible endpoint.
+
+---
+
+## This Run
+
+| Parameter | Value |
+|---|---|
+| **Evolution rounds** | 5 |
+| **Model** | `ltcraft/claude-opus-4-6` |
+| **Run timestamp** | `20260311_225548` |
+| **Session script** | `evolve_session.sh` |
+
+`evolve_session.sh` orchestrates a complete automated session:
+
+1. **Clean** — remove previous evolution artifacts
+2. **Evolve** — run N rounds via `evolve.sh`
+3. **Record** — capture screen recording via ffmpeg (macOS)
+4. **Debug** — analyze results and test new features via Claude Code CLI
+5. **Document** — write/update `README.md` and `README_CN.md`
+6. **Push** — commit and push to GitHub
+
+---
+
+## Evolution Results
+
+All **5 rounds passed** in this session.
+
+| Round | Timestamp | Type | Feature | Status |
+|---|---|---|---|---|
+| r1 | 2026-03-11 22:55 | FEATURE | DataAnalysisTool | PASS |
+| r2 | 2026-03-12 00:40 | INTEGRATION | ArxivSearchTool wiring | PASS |
+| r3 | 2026-03-12 01:44 | FEATURE | CodeAnalysisTool | PASS |
+| r4 | 2026-03-12 02:01 | FEATURE | MarkdownExportTool | PASS |
+| r5 | 2026-03-12 02:55 | FEATURE | TokenUsageTracker | PASS |
+
+### New capabilities added
+
+**r1 — DataAnalysisTool** (`backend/tools/data_analysis.py`)
+Structured CSV/JSON data analysis with three operations: `describe`, `query`, and `aggregate`. Zero external dependencies (stdlib only). 38 unit tests, all passing.
+
+**r2 — ArxivSearchTool integration** (`backend/tools/arxiv_search.py`)
+Wired an existing but unregistered tool into `tool_registry.py`, `main.py`, and `agent_bridge.py`. Refactored to inherit from `BaseTool`. 11 integration tests, all passing.
+
+**r3 — CodeAnalysisTool** (`backend/tools/code_analysis.py`)
+AST-based Python code structure analysis using stdlib `ast`. Four operations: `list_symbols`, `get_imports`, `get_structure`, `complexity_score`. 15 unit tests, all passing.
+
+**r4 — MarkdownExportTool** (`backend/tools/markdown_export.py`)
+Agent-callable tool to write structured markdown files with configurable headers and sections. 16 unit tests, all passing.
+
+**r5 — TokenUsageTracker** (`backend/tools/token_usage_tracker.py`, `src/core/middlewares/token_tracking.py`)
+Singleton token/cost tracker + agent-callable query tool + `StrategyMiddleware` that intercepts LLM responses to accumulate usage stats per model and per session. 21 unit tests across 4 test classes, all passing.
+
+### Files modified across rounds
+
+- `backend/tools/` — 5 new tool files
+- `src/core/middlewares/token_tracking.py` — new middleware
+- `backend/llm/tool_registry.py` — updated each round
+- `main.py` — updated each round
+- `src/tui/agent_bridge.py` — updated each round
+- `tests/` — 6 new test files (101 tests total)
+- `docs/system_design.md` — updated each round
+
+---
+
+## Debug Results
+
+Post-evolution analysis (`evolve_session.sh` Phase 3) examined each new tool and its wiring points.
+
+**Findings:**
+- All 5 tools are correctly registered in `tool_registry.py` and injected into both entry points (`main.py` and `agent_bridge.py`).
+- Round 2 required a second iteration: the initial ArxivSearchTool implementation failed the `BaseTool` inheritance check; fixed in the same round by Developer2.
+- Round 3 produced one non-blocking quality warning (false-positive self-match in CodeAnalysisTool); no action needed.
+- No regressions detected across rounds.
+
+**Current feature availability:**
+
+| Tool | Available in CLI | Available in TUI |
+|---|---|---|
+| DataAnalysisTool | Yes | Yes |
+| ArxivSearchTool | Yes | Yes |
+| CodeAnalysisTool | Yes | Yes |
+| MarkdownExportTool | Yes | Yes |
+| TokenUsageTracker | Yes | Yes |
+
+---
 
 ## Quick Start
 
 ### 1. Install
 
 ```bash
-git clone https://github.com/nanoAgentTeam/nano_agent_team_selfevolve.git
+git clone https://github.com/<your-org>/nano_agent_team_selfevolve.git
 cd nano_agent_team_selfevolve
 python3 -m venv .venv
 source .venv/bin/activate
 pip install -r requirements.txt
 ```
 
-### 2. Configure model and API key
+### 2. Configure
 
-Choose at least one provider in:
-- `backend/llm_config.json`
-
-Provide API keys via environment variables (recommended), for example:
+Edit `backend/llm_config.json` to select a provider, then export the corresponding API key:
 
 ```bash
 export OPENAI_API_KEY="your_key"
 export DASHSCOPE_API_KEY="your_key"
+# or other provider keys as needed
 ```
 
-Or pass a custom key file path:
+Or pass a key file:
 
 ```bash
 python main.py --keys /path/to/keys.json
 ```
 
-### 3. Run normal mode
+### 3. Run
+
+Normal agent mode:
 
 ```bash
 python main.py "Your mission"
@@ -59,41 +155,47 @@ Optional TUI:
 python tui.py
 ```
 
-## Self-Evolution Mode
-
-### Start loop
+### 4. Self-evolution mode
 
 ```bash
-bash evolve.sh
-```
-
-Examples:
-
-```bash
-# Run 5 rounds
+# Run 5 rounds with default model
 bash evolve.sh 5
 
-# Run 10 rounds with a specified model
+# Run 10 rounds with a specific model
 bash evolve.sh 10 qwen/qwen-plus
-```
 
-### Stop loop safely
-
-```bash
+# Stop after the current round completes
 touch .evolution_stop
 ```
 
-The script checks this flag after each round, cleans it automatically, then exits.
+---
 
-## Outputs and State Files
+## Project Structure
 
-- `evolution_reports/`: round reports.
-- `evolution_state.json`: current summarized state.
-- `evolution_history.jsonl`: append-only round history (created during evolution runs).
-- `logs/`: archived runtime sessions.
+```
+.
+├── backend/
+│   ├── llm/                   # Engine, providers, middleware chain, tool registry
+│   └── tools/                 # Tool implementations (DataAnalysis, CodeAnalysis, etc.)
+├── docs/
+│   └── system_design.md       # Architecture reference
+├── evolution_reports/         # Per-round markdown reports
+├── src/
+│   ├── core/
+│   │   └── middlewares/       # StrategyMiddleware implementations
+│   ├── prompts/               # Agent prompt protocols
+│   └── tui/                   # Terminal UI and agent bridge
+├── tests/                     # Unit and integration tests
+├── evolve.sh                  # Round-based evolution loop
+├── evolve_session.sh          # Full automated session (record + debug + doc + push)
+├── evolution_history.jsonl    # Append-only round history
+├── evolution_state.json       # Current evolution state snapshot
+├── main.py                    # CLI entry point
+└── tui.py                     # TUI entry point
+```
 
-## Notes
+---
 
-- Run evolution mode from a clean Git working branch.
-- Each successful round typically creates an `evolution/r<round>-<timestamp>` branch.
-- `evolve.sh` always tries to return to the starting branch after each round for safety.
+## License
+
+MIT — see [LICENSE](LICENSE).
